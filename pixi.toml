@@ -1,0 +1,29 @@
+[workspace]
+name = "nanoasv"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
+
+[dependencies]
+bash = "==5.3"
+bioconductor-phyloseq = "==1.54.2"
+chopper = "==0.15.0"
+coreutils = "==9.12"
+cowpy = "==1.1.5"
+fasttree = "==2.2.0"
+gawk = "5.4.*"
+gzip = "==1.15"
+mafft = "==7.526"
+minimap2 = "==2.31"
+porechop_abi = "==0.5.1"
+python = "3.12.*"
+r-ape = "==5.8_1"
+r-base = "==4.5.3"
+samtools = "==1.25"
+sed = "==4.10"
+snakemake = "==9.27.2"
+tree = "==2.3.2"
+vsearch = "==2.32.0"
+
+[activation.env]
+NANOASV_PATH = "$PIXI_PROJECT_ROOT"
+PATH = "$PIXI_PROJECT_ROOT/bin:$PATH"
