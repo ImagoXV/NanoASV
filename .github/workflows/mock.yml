@@ -16,7 +16,18 @@ permissions:
 
 jobs:
   mock:
-    runs-on: ubuntu-latest
+    name: mock (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-64
+            os: ubuntu-latest
+            suffix: ""
+          - platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            suffix: -linux-aarch64
     timeout-minutes: 60
     defaults:
       run:
@@ -50,19 +61,19 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: mock-results
+        name: mock-results${{ matrix.suffix }}
         path: Mock_run_OUTPUT/Results/
 
     - name: Upload normalized results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: mock-normalized-results
+        name: mock-normalized-results${{ matrix.suffix }}
         path: normalized_results/
 
     - name: Upload normalized mini-run results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: mini-normalized-results
+        name: mini-normalized-results${{ matrix.suffix }}
         path: normalized_mini_results/
