@@ -155,6 +155,7 @@ dependencies:
   - mpfr=4.2.2=ha2cb11d_1
   - nbformat=5.11.1=pyhcf101f3_0
   - ncurses=6.6=hdb14827_1
+  - networkx=3.7=pyhc364b38_0
   - numpy=2.5.5=py312he827f4e_1
   - openssl=3.6.5=h781a0a9_0
   - packaging=25.0=pyh29332c3_1
@@ -164,7 +165,7 @@ dependencies:
   - peppy=0.40.8=pyhd8ed1ab_0
   - pixman=0.46.4=h54a6638_3
   - platformdirs=4.14.9=pyh5ded981_0
-  - porechop=0.2.4=py312hf731ba3_9
+  - porechop_abi=0.5.1=py312h5e9d817_0
   - psutil=7.2.2=py312h1b36aeb_4
   - pthread-stubs=0.4=h7cc23a3_1004
   - pulp=3.3.2=pyh3697e0e_0

@@ -112,7 +112,7 @@ rule adapters_trimming:
     shell:
         """
         exec 2> {log:q}
-        porechop --verbosity 0 --threads {threads} -i {input:q} -o {output.fastq:q}
+        porechop_abi --verbosity 0 --threads {threads} -i {input:q} -o {output.fastq:q}
         zcat {output.fastq:q} | awk 'END {{print NR / 4}}' > {output.read_count:q}
         """
 

@@ -146,7 +146,7 @@ There is no efficient chimera detection step at the moment.
 
 ## Adapter trimming
 
-Porechop will trim known adapters
+Porechop_ABI (a maintained fork of Porechop) will trim known adapters
 Is executed in parallel (default `--num-process 1`)
 
 ## Subsampling
@@ -227,7 +227,7 @@ This file is useful if you suspect strange assignment with your dataset. It allo
 
 `Results/Read_counts.tsv` follows the reads of each sample (one row per
 sample) through the pipeline: `input`, `after_quality_filter`
-(chopper), `after_adapter_trimming` (porechop, which may split or drop reads),
+(chopper), `after_adapter_trimming` (porechop_abi, which may split or drop reads),
 `subsampled` (`--subsampling`), then the subsampled reads split into
 `unmapped` (sent to the unknown sequences clustering), `low_mapq`
 (mapped with a mapping quality below `--sam-qual`, discarded) and
