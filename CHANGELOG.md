@@ -38,6 +38,10 @@ Earlier versions are described in the
   Porechop, used without `--ab_initio`) instead of Porechop 0.2.4,
   which has no build for macOS on Apple silicon. Same results on the
   mock dataset
+- The environment provides bash, gzip and GNU coreutils, and `nanoasv`
+  runs with the environment's bash (`#!/usr/bin/env bash`): the
+  pipeline no longer depends on the system's versions (macOS ships
+  bash 3.2 and BSD tools)
 - Messages of the pipeline tools (minimap2, chopper, vsearch, mafft,
   FastTree...) go to log files in `tmp_files/logs/` instead of the
   terminal; when a step fails, Snakemake prints the path of its log.
