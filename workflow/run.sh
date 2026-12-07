@@ -72,7 +72,7 @@ check_fasttree_model () {
 
 check_reference_exists () {
     [[ -s "${DATABASE}" ]] && return 0
-    echo "No reference file found at ${DATABASE}. If you don't want to use a personal database, ensure you already downloaded and formated SILVA in correct location." >&2
+    echo "No reference file found at ${DATABASE}. If you don't want to use a personal database, ensure you already downloaded and formatted SILVA in correct location." >&2
     exit 1
 }
 
@@ -126,7 +126,7 @@ linearize_reference () {
     local sequences
     sequences="$(zgrep -c "^>" "${DATABASE}")"
     (( lines == sequences * 2 )) && return 0
-    echo 'Interleaved reference fasta file - Formating.'
+    echo 'Interleaved reference fasta file - Formatting.'
     vsearch \
         --fastx_filter "${DATABASE}" \
         --fasta_width 0 \
