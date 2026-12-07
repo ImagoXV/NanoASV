@@ -34,6 +34,10 @@ Earlier versions are described in the
   R 4.5.3, phyloseq 1.54.2 (Bioconductor 3.22). Same results on the
   mock dataset (abundances, taxonomy, tree topology); only the tree
   branch lengths change
+- Adapters are trimmed with Porechop_ABI 0.5.1 (a maintained fork of
+  Porechop, used without `--ab_initio`) instead of Porechop 0.2.4,
+  which has no build for macOS on Apple silicon. Same results on the
+  mock dataset
 - Messages of the pipeline tools (minimap2, chopper, vsearch, mafft,
   FastTree...) go to log files in `tmp_files/logs/` instead of the
   terminal; when a step fails, Snakemake prints the path of its log.
