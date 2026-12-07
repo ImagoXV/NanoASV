@@ -7,7 +7,7 @@ Earlier versions are described in the
 [GitHub releases](https://github.com/ImagoXV/NanoASV/releases).
 
 
-## [Unreleased]
+## [2.0.0] - 2026-12-07
 
 ### Upgrade notes
 
@@ -188,5 +188,5 @@ worked with v1.2.2 (checked against the mock dataset).
   outputs, lint report (#160, #161, #162, #163)
 - Removed the unused `config/config.yaml` and `UV_transition/` (#173)
 
-[Unreleased]: https://github.com/ImagoXV/NanoASV/compare/v1.2.3...dev
+[2.0.0]: https://github.com/ImagoXV/NanoASV/compare/v1.2.3...v2.0.0
 [1.2.3]: https://github.com/ImagoXV/NanoASV/compare/v1.2.2...v1.2.3
