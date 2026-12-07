@@ -12,6 +12,7 @@ dependencies:
   - annotated-types=0.8.0=pyhd8ed1ab_0
   - argparse-dataclass=2.0.0=pyhd8ed1ab_1
   - attrs=26.1.0=pyhcf101f3_0
+  - bash=5.3=hc8f965d_0
   - binutils=2.46.1=default_h4852527_103
   - binutils_impl_linux-64=2.46.1=default_hfdba357_103
   - binutils_linux-64=2.46.1=default_h4852527_103
@@ -53,6 +54,7 @@ dependencies:
   - conda-inject=1.3.2=pyhd8ed1ab_0
   - configargparse=1.10.2=pyh5ded981_0
   - connection_pool=0.0.3=pyhd3deb0d_0
+  - coreutils=9.12=hebe6cf0_0
   - cowpy=1.1.5=pyhd8ed1ab_2
   - cpython=3.12.16=py312hd8ed1ab_0
   - curl=8.23.0=ha042cf0_0
@@ -81,6 +83,7 @@ dependencies:
   - gsl=2.7=he838d99_0
   - gxx_impl_linux-64=16.2.0=h0d273dc_7
   - gxx_linux-64=16.2.0=h223162a_4
+  - gzip=1.15=h7cc23a3_0
   - htslib=1.25=ha79157c_0
   - humanfriendly=10.0=pyh707e725_8
   - icu=78.3=py310h44b86e0_2
