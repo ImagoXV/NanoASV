@@ -274,9 +274,9 @@ for OPTION in -p --num-process ; do
     dry_run_matches "${OPTION} is passed to chopper --threads" \
                     sequence_quality_filtering \
                     "chopper .* --threads 3 " "${OPTION}" 3
-    dry_run_matches "${OPTION} is passed to porechop --threads" \
+    dry_run_matches "${OPTION} is passed to porechop_abi --threads" \
                     adapters_trimming \
-                    "porechop .* --threads 3 " "${OPTION}" 3
+                    "porechop_abi .* --threads 3 " "${OPTION}" 3
     dry_run_matches "${OPTION} is passed to minimap2 -t (indexing)" \
                     database_indexing \
                     "minimap2 -x map-ont -t 3 -d " "${OPTION}" 3
