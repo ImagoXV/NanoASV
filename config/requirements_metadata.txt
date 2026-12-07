@@ -9,3 +9,7 @@ Example :
     barcode01,1,Test01,Mock Community,01/01/00,1,1
     barcode02,2,Test02,Mock Community,01/01/00,2,2
 
+Every sample directory needs a line, including unclassified (reads
+without a barcode) if it is in the input directory: remove that
+directory, or list it.
+
