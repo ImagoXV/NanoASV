@@ -29,6 +29,11 @@ Earlier versions are described in the
 
 ### Changed
 
+- Tools updated: chopper 0.15.0, minimap2 2.31, samtools 1.25,
+  vsearch 2.32.0, mafft 7.526, FastTree 2.2.0, Snakemake 9.27.2,
+  R 4.5.3, phyloseq 1.54.2 (Bioconductor 3.22). Same results on the
+  mock dataset (abundances, taxonomy, tree topology); only the tree
+  branch lengths change
 - Messages of the pipeline tools (minimap2, chopper, vsearch, mafft,
   FastTree...) go to log files in `tmp_files/logs/` instead of the
   terminal; when a step fails, Snakemake prints the path of its log.
