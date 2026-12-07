@@ -6,6 +6,7 @@ Results/
 .snakemake/
 tmp_files/
 
-# created by install.sh and nanoasv --mock
-/NanoASV-v*/
+/.pixi/
+
+# created by nanoasv --mock
 /Mock_run_OUTPUT/

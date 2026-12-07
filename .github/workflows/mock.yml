@@ -26,39 +26,23 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
 
-    # run-init: otherwise the action appends `set -eo pipefail` to
-    # conda.sh, which run.sh sources: CI would not run as users do
-    - name: Set up conda
-      uses: conda-incubator/setup-miniconda@v4
-      with:
-        miniforge-version: latest
-        activate-environment: ""
-        run-init: "false"
-
     - name: Install NanoASV
-      run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        bash config/install.sh
+      uses: prefix-dev/setup-pixi@v0.11.3
+      with:
+        pixi-version: v0.86.0
+        locked: true
 
     - name: Run the tests
       env:
         NORMALIZED_MINI_RESULTS: ${{ github.workspace }}/normalized_mini_results
-      run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        conda activate "./$(head -n1 environment.yml | cut -f2 -d ' ')"
-        bash tests/run_all_tests.sh
+      run: pixi run --locked bash tests/run_all_tests.sh
 
     - name: Run the mock dataset
-      run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        conda activate "./$(head -n1 environment.yml | cut -f2 -d ' ')"
-        "${NANOASV_PATH}/workflow/run.sh" --mock
+      run: pixi run --locked nanoasv --mock
 
     - name: Compare with the golden files
       run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        conda activate "./$(head -n1 environment.yml | cut -f2 -d ' ')"
-        bash tests/normalize_results.sh \
+        pixi run --locked bash tests/normalize_results.sh \
             Mock_run_OUTPUT/Results normalized_results
         diff -r tests/golden/mock normalized_results
 

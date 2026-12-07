@@ -20,6 +20,12 @@ Earlier versions are described in the
   the whole run from 174 s to 224 s with `nanoasv --mock` (2 cores),
   from 122 s to 168 s with `--num-process 12` (#213). `--notree` skips
   the phylogeny
+- Installation with [pixi](https://pixi.sh) instead of conda: clone
+  the repository, run `pixi install` in it, then activate the
+  environment with `pixi shell --manifest-path <repository>` (or
+  `eval "$(pixi shell-hook --manifest-path <repository>)"` in a
+  script). The environment of an earlier version
+  (`NanoASV-v1.2.3/`) can be deleted
 
 ### Added
 
@@ -62,6 +68,8 @@ Earlier versions are described in the
 
 ### Removed
 
+- `environment.yml` and `config/install.sh`: the environment is
+  described by `pixi.toml` and `pixi.lock`
 - Support for Oxford Nanopore MK1C devices, discontinued by Oxford
   Nanopore: README installation instructions removed.
 

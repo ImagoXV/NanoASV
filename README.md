@@ -50,26 +50,31 @@ Snakemake can resume an interrupted run. Run one analysis at a time per
 working directory.
 
 
-# Installation with Conda
+# Installation with pixi
 
-Clone the repository from [github](https://github.com/ImagoXV/NanoASV.git):
+NanoASV runs on GNU/Linux (x86-64 and ARM64) and macOS (Apple
+silicon). Install [pixi](https://pixi.sh) (a single binary, no
+administrator rights needed), then clone the repository from
+[github](https://github.com/ImagoXV/NanoASV.git) and install the
+environment:
 
 ```sh
 cd ${HOME}
 git clone https://github.com/ImagoXV/NanoASV.git
+cd NanoASV
+pixi install
 ```
 
-Run the installation script:
+Then activate the environment, interactively:
 
 ```sh
-bash ${HOME}/NanoASV/config/install.sh
+pixi shell --manifest-path "${HOME}/NanoASV"
 ```
 
-Then activate the environment (created in the repository, its name
-includes NanoASV's version):
+or in a script (e.g. a cluster job):
 
 ```sh
-conda activate "${HOME}/NanoASV/NanoASV-v1.2.3"
+eval "$(pixi shell-hook --manifest-path "${HOME}/NanoASV")"
 ```
 
 Don't forget to activate the environment before running `nanoasv`. It
