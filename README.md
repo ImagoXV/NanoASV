@@ -133,6 +133,11 @@ You can inspect NanoASV's output structure in `${HOME}/NanoASV/Mock_run_OUTPUT/`
 Directly input your `/path/to/sequence/data/fastq_pass` directory
 4000 sequences `fastq.gz` files are concatenated by barcode identity to make one `barcodeXX.fastq.gz` file.
 
+Every subdirectory holding fastq files is a sample, and must be listed
+in `metadata.csv`. This includes `fastq_pass/unclassified/` (reads
+without a barcode): remove it from the input directory, or list
+`unclassified` in `metadata.csv` to analyse these reads.
+
 #### About single barcode experiment
 
 Note that NanoASV is able to handle a single barcode experiment. You need to put your fastq file in a directory named ```barcode01``` and it still needs a metadata file with two lines (header and data). Results will be produced as usual. A one sample phyloseq object and a classical CSV for quick lookup.
