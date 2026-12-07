@@ -34,7 +34,7 @@ jobs:
         pipx run --spec codespell==2.4.3 codespell \
             --skip="./tests/golden,./config/MOCK,*.png,*.jpg"
 
-    # same snakemake version as in environment.yml
+    # same snakemake version as in pixi.lock
     - name: snakemake --lint
       continue-on-error: true
       run: |
