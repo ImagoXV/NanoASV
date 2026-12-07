@@ -29,6 +29,8 @@ Earlier versions are described in the
 
 ### Added
 
+- GNU/Linux on ARM64 (aarch64): installed with pixi and tested in CI
+  (same results as on x86-64)
 - `Results/Read_counts.tsv`: number of reads of each sample after each
   step, including the reads discarded because their mapping quality is
   below `--sam-qual` (#145)
