@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # Usage: read_counts.sh COUNTS_DIR UNKNOWN_CLUSTERS SAMPLE...
 #
