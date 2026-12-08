@@ -7,7 +7,7 @@ Earlier versions are described in the
 [GitHub releases](https://github.com/ImagoXV/NanoASV/releases).
 
 
-## [2.0.0] - 2026-12-07
+## [2.0.0] - 2026-12-08
 
 ### Upgrade notes
 

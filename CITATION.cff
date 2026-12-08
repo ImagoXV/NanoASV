@@ -17,7 +17,7 @@ authors:
   orcid: "https://orcid.org/0000-0002-7057-6182"
 title: "NanoASV: a snakemake workflow for reproducible field-based Nanopore full-length 16S metabarcoding amplicon data analysis"
 version: 2.0.0
-date-released: 2026-12-07
+date-released: 2026-12-08
 url: "https://github.com/ImagoXV/NanoASV"
 preferred-citation:
   type: article
