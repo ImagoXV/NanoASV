@@ -130,14 +130,14 @@ new_workdir
 
 dry_run_matches "--dry-run plans all steps up to the R script" \
                 phyloseq \
-                "script\.r "
+                "build_phyloseq\.R "
 
 DESCRIPTION="--dry-run keeps a -d given before it"
 new_workdir
 make_input_dir input
 "${NANOASV}" -d input --dry-run 2>&1 | \
     rule_jobs phyloseq | \
-    grep -qE "script\.r input " && \
+    grep -qE "build_phyloseq\.R input " && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -145,7 +145,7 @@ DESCRIPTION="--dry-run keeps a -o given before it"
 new_workdir
 "${NANOASV}" -o out --dry-run 2>&1 | \
     rule_jobs phyloseq | \
-    grep -qE "script\.r [^ ]+ out " && \
+    grep -qE "build_phyloseq\.R [^ ]+ out " && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -201,7 +201,7 @@ dry_run_matches "default number of cores: 1 (mafft gets 1 thread)" \
 
 dry_run_matches "default R cleaning and tree: on (1 1)" \
                 phyloseq \
-                "script\.r [^ ]+ [^ ]+ 1 1 "
+                "build_phyloseq\.R [^ ]+ [^ ]+ 1 1 "
 
 
 ## ------------------------------------------------------ option wiring
@@ -290,11 +290,11 @@ done
 
 dry_run_matches "--no-r-cleaning is passed to the R script" \
                 phyloseq \
-                "script\.r [^ ]+ [^ ]+ 0 1 " --no-r-cleaning
+                "build_phyloseq\.R [^ ]+ [^ ]+ 0 1 " --no-r-cleaning
 
 dry_run_matches "--notree is passed to the R script" \
                 phyloseq \
-                "script\.r [^ ]+ [^ ]+ 1 0 " --notree
+                "build_phyloseq\.R [^ ]+ [^ ]+ 1 0 " --notree
 
 DESCRIPTION="a tree is built by default"
 new_workdir
@@ -315,14 +315,14 @@ for OPTION in -d --dir ; do
     make_input_dir "${TMP_ROOT}/input_${OPTION}"
     dry_run_matches "${OPTION} is passed to the R script" \
                     phyloseq \
-                    "script\.r ${TMP_ROOT}/input_${OPTION} " \
+                    "build_phyloseq\.R ${TMP_ROOT}/input_${OPTION} " \
                     "${OPTION}" "${TMP_ROOT}/input_${OPTION}"
 done
 
 for OPTION in -o --out ; do
     dry_run_matches "${OPTION} is passed to the R script" \
                     phyloseq \
-                    "script\.r [^ ]+ ${TMP_ROOT}/out " \
+                    "build_phyloseq\.R [^ ]+ ${TMP_ROOT}/out " \
                     "${OPTION}" "${TMP_ROOT}/out"
 done
 
@@ -339,7 +339,7 @@ mkdir "${TMP_ROOT}/metadata"
 cp "${NANOASV_PATH}/config/MOCK/metadata.csv" "${TMP_ROOT}/metadata/"
 dry_run_matches "--metadata is passed to the R script" \
                 phyloseq \
-                "script\.r .* ${TMP_ROOT}/metadata( |$)" \
+                "build_phyloseq\.R .* ${TMP_ROOT}/metadata( |$)" \
                 --metadata "${TMP_ROOT}/metadata"
 
 dry_run_matches "--mock sets the number of threads to 2" \
@@ -380,7 +380,7 @@ cp "${NANOASV_PATH}/config/MOCK/mock_references/complete-reference.fasta" \
    "my reference.fasta"
 "${NANOASV}" --dry-run -d "my input" -o "my output" -db "my reference.fasta" 2>&1 | \
     rule_jobs phyloseq | \
-    grep -q "script\.r 'my input' 'my output' " && \
+    grep -q "build_phyloseq\.R 'my input' 'my output' " && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
