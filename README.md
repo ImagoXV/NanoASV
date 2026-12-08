@@ -89,9 +89,9 @@ latest [Silva](https://www.arb-silva.de/).
 Download the database and put it in `./resources/`:
 
 ```sh
-RELEASE=138.2
+RELEASE=144
 URL="https://www.arb-silva.de/fileadmin/silva_databases/release_${RELEASE}/Exports"
-INPUT="SILVA_${RELEASE}_SSURef_NR99_tax_silva.fasta.gz"
+INPUT="SILVA_${RELEASE}_SSURef_NR99_tax_silva_trunc.fasta.gz"
 OUTPUT="SINGLELINE_${INPUT/_NR99/}"
 FOLDER="${HOME}/NanoASV/resources"
 
@@ -171,7 +171,7 @@ not a random sample.
 
 ## Alignment
 
-`minimap2` will align previously filtered sequences against the reference dataset (SILVA 138.2 by default)
+`minimap2` will align previously filtered sequences against the reference dataset (SILVA 144 by default)
 Can be executed in parallel (default `--num-process 1`). Default minimap2 alignment model is map-ont. This can be changed with --model option. Available options are `map-ont map-hifi map-pb asm5 asm10 asm20 splice splice:hq ava-pb ava-ont`. Changing minimap2 model will have heavy consequences on your treatment. We recommend you to check NanoASV Supplementary materials.
 Individual barcode abundance: `barcode*_abundance.tsv`, Taxonomy: `Taxonomy_barcode*.csv` and `barcode*_Exact_affiliations.tsv` files are produced by NanoASV. Those files are then used to create the final phyloseq object. 
 Those files can be found in the `./Results/` directory.

@@ -22,7 +22,7 @@ readonly DEFAULT_R_CLEANING=1
 readonly DEFAULT_MINAB=5
 readonly DEFAULT_SUBSAMPLING=50000
 readonly DEFAULT_TREE=1
-readonly DEFAULT_DATABASE="${NANOASV_PATH}/resources/SINGLELINE_SILVA_138.2_SSURef_tax_silva.fasta.gz"
+readonly DEFAULT_DATABASE="${NANOASV_PATH}/resources/SINGLELINE_SILVA_144_SSURef_tax_silva_trunc.fasta.gz"
 readonly DEFAULT_TMP_FILES=1
 readonly DEFAULT_MOD="map-ont"
 readonly DEFAULT_FASTTREE_MOD="fastest"
@@ -120,7 +120,7 @@ add_reference_ids () {
 # one sequence line per entry; the SILVA file made as in the README
 # already is
 linearize_reference () {
-    [[ "$(basename "${DATABASE}")" == SINGLELINE_SILVA_*_SSURef_tax_silva.fasta.gz ]] && return 0
+    [[ "$(basename "${DATABASE}")" == SINGLELINE_SILVA_*_SSURef_tax_silva*.fasta.gz ]] && return 0
     local lines
     lines="$(zcat -f "${DATABASE}" | wc -l)"
     local sequences
