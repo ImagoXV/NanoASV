@@ -213,7 +213,7 @@ rule vsearch:
         # not declared as outputs: they exist only when clusters are kept
         rm -f tmp_files/07_unknown_sequences_clustering/unknown_clusters.tsv tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta
         cat {input:q} > tmp_files/07_unknown_sequences_clustering/seqs
-        UNIQ_ID=$(uuidgen)
+        UNIQ_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
         if [ -s "tmp_files/07_unknown_sequences_clustering/seqs" ]; then
             vsearch \
             --cluster_size tmp_files/07_unknown_sequences_clustering/seqs \
