@@ -89,6 +89,14 @@ grep -q '^"SHORT\.1\.1500",' "${RESULTS}/CSV/Taxonomy-Abundance_table.csv" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
+DESCRIPTION="R cleaning keeps a reference without taxonomy (ID only)"
+new_workdir
+sed 's/^>AB1\.1\.1500 .*/>AB1.1.1500/' "${DATASET}/reference.fasta" > id_only.fasta
+mini_run "${DATASET}" out -db id_only.fasta
+grep -q '^"AB1\.1\.1500",' out/Results/CSV/Taxonomy-Abundance_table.csv && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
 
 ## ------------------------------------------------------- --no-r-cleaning
 
