@@ -374,7 +374,7 @@ rule phyloseq:
     output:
         "tmp_files/.rscript.done"
     params:
-        script=os.path.join(NANOASV_PATH, "workflow", "scripts", "script.r"),
+        script=os.path.join(NANOASV_PATH, "workflow", "scripts", "build_phyloseq.R"),
         input_dir=INPUT_DIR,
         out=OUT,
         r_cleaning=R_CLEANING,

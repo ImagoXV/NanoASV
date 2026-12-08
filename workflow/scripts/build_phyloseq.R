@@ -5,7 +5,7 @@
 #Workaround conflicting host vs local libraries
 .libPaths(c(file.path(Sys.getenv("CONDA_PREFIX"), "lib/R/library")))
 
-# usage: Rscript script.r INPUT_DIR OUTPUT_DIR R_CLEANING TREE METADATA_DIR
+# usage: Rscript build_phyloseq.R INPUT_DIR OUTPUT_DIR R_CLEANING TREE METADATA_DIR
 # (INPUT_DIR is not used)
 args <- commandArgs(trailingOnly = TRUE)
 results_dir <- file.path(args[2], "Results")
