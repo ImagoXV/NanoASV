@@ -29,6 +29,10 @@ Earlier versions are described in the
 
 ### Added
 
+- SILVA 144 references (a kingdom rank after the domain): the R step
+  names the ranks Domain, Kingdom, Phylum, Class, Order, Family, Genus,
+  Species, and the default cleaning removes mitochondria and
+  chloroplasts whatever their rank. Other references are unchanged
 - GNU/Linux on ARM64 (aarch64): installed with pixi and tested in CI
   (same results as on x86-64)
 - `Results/Read_counts.tsv`: number of reads of each sample after each
