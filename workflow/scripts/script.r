@@ -19,6 +19,10 @@ TAXONOMY_COLUMNS <- c("Kingdom", "Phylum", "Class", "Order", "Family",
                       "Genus", "Species", paste0("other", 1:6),
                       paste0("others", c(7:17, 19)))
 STANDARD_RANKS <- TAXONOMY_COLUMNS[1:7]
+# SILVA 144 adds a kingdom rank (names ending in -ati) after the domain:
+# its prokaryotes have eight ranks instead of seven
+SILVA_144_RANKS <- c("Domain", "Kingdom", "Phylum", "Class", "Order",
+                     "Family", "Genus", "Species")
 
 
 read_metadata <- function(directory) {
@@ -80,14 +84,38 @@ sample_phyloseq <- function(results_dir, file, metadata, unknown) {
                      phyloseq::sample_data(metadata))
 }
 
+is_silva_144_layout <- function(results_dir) {
+  files <- list.files(file.path(results_dir, "Tax"),
+                      pattern = "^Taxonomy_.*\\.csv$", full.names = TRUE)
+  taxonomies <- sub("^[^ ]* ", "", unlist(lapply(files, readLines)))
+  ranks <- strsplit(taxonomies, ";", fixed = TRUE)
+  prokaryotes <- ranks[sapply(ranks, "[", 1) %in% c("Bacteria", "Archaea")]
+  length(prokaryotes) > 0 &&
+    all(lengths(prokaryotes) == length(SILVA_144_RANKS)) &&
+    any(grepl("ati(--other)?$", sapply(prokaryotes, "[", 2)))
+}
+
+# organelles are matched by name at any rank: their rank depends on the
+# SILVA release. A missing first rank (reference without taxonomy) is
+# removed too, as subset_taxa(Kingdom != "Eukaryota") did
 remove_organelles_and_eukaryotes <- function(physeq) {
-  physeq <- phyloseq::subset_taxa(physeq, Kingdom != "Eukaryota")
-  physeq <- phyloseq::subset_taxa(physeq, Family != "Mitochondria")
-  physeq <- phyloseq::subset_taxa(physeq, Order != "Chloroplast")
+  taxonomy <- methods::as(phyloseq::tax_table(physeq), "matrix")
+  first_rank <- taxonomy[, 1]
+  eukaryote <- is.na(first_rank) | first_rank == "Eukaryota"
+  organelle <- apply(taxonomy, 1, function(ranks) {
+    any(ranks %in% c("Mitochondria", "Chloroplast"))
+  })
+  physeq <- phyloseq::prune_taxa(!(eukaryote | organelle), physeq)
   phyloseq::tax_table(physeq) <- phyloseq::tax_table(physeq)[, STANDARD_RANKS]
   physeq
 }
 
+
+if (is_silva_144_layout(results_dir)) {
+  extra_columns <- setdiff(TAXONOMY_COLUMNS, STANDARD_RANKS)
+  STANDARD_RANKS <- SILVA_144_RANKS
+  TAXONOMY_COLUMNS <- c(SILVA_144_RANKS, head(extra_columns, -1))
+}
 
 metadata <- read_metadata(metadata_dir)
 unknown <- read_unknown_clusters(results_dir)

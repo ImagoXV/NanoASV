@@ -102,6 +102,57 @@ grep -cE '^"(EUK|MITO|CHLO)\.' out/Results/CSV/Taxonomy-Abundance_table.csv | \
 
 
 
+## ------------------------------------------------ SILVA 144 layout
+
+# usage: add_kingdom_rank KINGDOM < REFERENCE > REFERENCE
+# SILVA 144 layout: a kingdom rank after the domain, eight ranks for
+# prokaryotes
+add_kingdom_rank () {
+    awk -v kingdom="${1}" '
+        /^>/ && $2 ~ /^Bacteria;/ {
+            id = $1
+            ranks = substr($0, length(id) + 2)
+            n = split(ranks, rank, ";")
+            out = rank[1] ";" kingdom
+            for (i = 2; i <= n; i++) out = out ";" rank[i]
+            for (i = n + 2; i <= 8; i++) out = out ";Incertae Sedis"
+            print id " " out
+            next
+        }
+        {print}'
+}
+
+DESCRIPTION="SILVA 144 layout: ranks are named Domain, Kingdom, Phylum... Species"
+new_workdir
+add_kingdom_rank "Pseudomonadati" < "${DATASET}/reference.fasta" > silva144.fasta
+mini_run "${DATASET}" out -db silva144.fasta
+head -n 1 out/Results/CSV/Taxonomy-Abundance_table.csv | \
+    grep -qx '"","Domain","Kingdom","Phylum","Class","Order","Family","Genus","Species","barcode01","barcode02"' && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="SILVA 144 layout: the kingdom rank is kept"
+grep -q '^"AB1\.1\.1500","Bacteria","Pseudomonadati","Proteobacteria",' \
+     out/Results/CSV/Taxonomy-Abundance_table.csv && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="SILVA 144 layout: R cleaning removes Eukaryota, Mitochondria and Chloroplast"
+[[ -s out/Results/CSV/Taxonomy-Abundance_table.csv ]] && \
+    ! grep -qE '^"(EUK|MITO|CHLO)\.' out/Results/CSV/Taxonomy-Abundance_table.csv && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="eight ranks without a SILVA 144 kingdom (-ati): default rank names"
+new_workdir
+add_kingdom_rank "Unclassified" < "${DATASET}/reference.fasta" > eight_ranks.fasta
+mini_run "${DATASET}" out -db eight_ranks.fasta
+head -n 1 out/Results/CSV/Taxonomy-Abundance_table.csv | \
+    grep -q '^"","Kingdom","Phylum",' && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+
 ## ------------------------------------------------- paths with spaces
 
 DESCRIPTION="-d, -o and -db with spaces: normalized results match tests/golden/mini"
