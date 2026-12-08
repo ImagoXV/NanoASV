@@ -35,6 +35,10 @@ Earlier versions are described in the
   chloroplasts whatever their rank. Other references are unchanged
 - GNU/Linux on ARM64 (aarch64): installed with pixi and tested in CI
   (same results as on x86-64)
+- macOS on Apple silicon (arm64): installed with pixi and tested in
+  CI. Same abundances and taxonomy as on GNU/Linux; the tree differs
+  (same tips, another topology), and so does the row order of the CSV,
+  which follows the tree
 - `Results/Read_counts.tsv`: number of reads of each sample after each
   step, including the reads discarded because their mapping quality is
   below `--sam-qual` (#145)

@@ -52,8 +52,8 @@ working directory.
 
 # Installation with pixi
 
-NanoASV runs on GNU/Linux (x86-64 and ARM64). The environment also
-installs on macOS (Apple silicon), not tested yet. Install [pixi](https://pixi.sh) (a single binary, no
+NanoASV runs on GNU/Linux (x86-64 and ARM64) and on macOS (Apple
+silicon). Install [pixi](https://pixi.sh) (a single binary, no
 administrator rights needed), then clone the repository from
 [github](https://github.com/ImagoXV/NanoASV.git) and install the
 environment:
