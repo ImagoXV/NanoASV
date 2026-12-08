@@ -26,6 +26,15 @@ Earlier versions are described in the
   `eval "$(pixi shell-hook --manifest-path <repository>)"` in a
   script). The environment of an earlier version
   (`NanoASV-v1.2.3/`) can be deleted
+- The default reference is SILVA 144 instead of SILVA 138.2:
+  download it as described in the README (it goes to
+  `resources/SINGLELINE_SILVA_144_SSURef_tax_silva_trunc.fasta.gz`).
+  Results change: in the CSV and the phyloseq object, the first rank
+  is named Domain (it was Kingdom) and a Kingdom rank follows it
+  (eight ranks instead of seven), and many names change
+  (Pseudomonadati, `--other` suffixes). On the mock reads, taxa go
+  from 2,485 to 2,740, reads kept after the R cleaning from 6,038 to
+  6,037, and reads assigned to Bacillota from 547 to 418
 
 ### Added
 
