@@ -227,4 +227,15 @@ mini_run input out && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
+DESCRIPTION="unknown clusters get a lowercase uuid, whatever the system's uuidgen (uppercase on macOS)"
+new_workdir
+mkdir fake_bin
+printf '#!/bin/sh\necho 663408A2-617D-428C-A76E-97B279D0AFCD\n' > fake_bin/uuidgen
+chmod +x fake_bin/uuidgen
+PATH="${PWD}/fake_bin:${PATH}" mini_run "${DATASET}" out
+tail -n +2 out/Results/Unknown_clusters/unknown_clusters.tsv | \
+    grep -qxE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}_Unknown_cluster_1[[:blank:]]5' && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
 exit_with_failure_count
