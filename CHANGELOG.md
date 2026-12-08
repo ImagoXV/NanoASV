@@ -86,6 +86,8 @@ Earlier versions are described in the
 - Unknown-cluster labels start with a lowercase UUID on every system:
   they no longer depend on the system's `uuidgen`, which prints
   uppercase on macOS
+- The default R cleaning removed references without taxonomy (ID only
+  in the header), and their reads
 - Reference IDs are matched exactly: an ID that was a prefix of another
   (`AB1.1.15` and `AB1.1.1500`) added references without reads to
   `Results/Tax/` files and to the tree, which could change its

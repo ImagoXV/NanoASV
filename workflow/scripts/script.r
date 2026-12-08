@@ -96,12 +96,10 @@ is_silva_144_layout <- function(results_dir) {
 }
 
 # organelles are matched by name at any rank: their rank depends on the
-# SILVA release. A missing first rank (reference without taxonomy) is
-# removed too, as subset_taxa(Kingdom != "Eukaryota") did
+# SILVA release
 remove_organelles_and_eukaryotes <- function(physeq) {
   taxonomy <- methods::as(phyloseq::tax_table(physeq), "matrix")
-  first_rank <- taxonomy[, 1]
-  eukaryote <- is.na(first_rank) | first_rank == "Eukaryota"
+  eukaryote <- taxonomy[, 1] %in% "Eukaryota"
   organelle <- apply(taxonomy, 1, function(ranks) {
     any(ranks %in% c("Mitochondria", "Chloroplast"))
   })
