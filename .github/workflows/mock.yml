@@ -16,7 +16,24 @@ permissions:
 
 jobs:
   mock:
-    runs-on: ubuntu-latest
+    name: mock (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-64
+            os: ubuntu-latest
+            suffix: ""
+          - platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            suffix: -linux-aarch64
+          - platform: osx-arm64
+            os: macos-latest
+            suffix: -osx-arm64
+            # mafft and FastTree build another tree on macOS (same tips,
+            # same abundances); the CSV rows follow the tree order
+            tree_differs: true
     timeout-minutes: 60
     defaults:
       run:
@@ -26,50 +43,57 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
 
-    # run-init: otherwise the action appends `set -eo pipefail` to
-    # conda.sh, which run.sh sources: CI would not run as users do
-    - name: Set up conda
-      uses: conda-incubator/setup-miniconda@v4
-      with:
-        miniforge-version: latest
-        activate-environment: ""
-        run-init: "false"
-
     - name: Install NanoASV
-      run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        bash config/install.sh
+      uses: prefix-dev/setup-pixi@v0.11.3
+      with:
+        pixi-version: v0.86.0
+        locked: true
 
-    - name: Run the CLI tests
-      run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        conda activate "./$(head -n1 environment.yml | cut -f2 -d ' ')"
-        bash tests/run_all_tests.sh
+    - name: Run the tests
+      env:
+        NORMALIZED_MINI_RESULTS: ${{ github.workspace }}/normalized_mini_results
+      run: pixi run --locked bash tests/run_all_tests.sh
 
     - name: Run the mock dataset
-      run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        conda activate "./$(head -n1 environment.yml | cut -f2 -d ' ')"
-        "${NANOASV_PATH}/workflow/run.sh" --mock
+      run: pixi run --locked nanoasv --mock
 
     - name: Compare with the golden files
+      env:
+        TREE_DIFFERS: ${{ matrix.tree_differs == true }}
       run: |
-        source "${CONDA}/etc/profile.d/conda.sh"
-        conda activate "./$(head -n1 environment.yml | cut -f2 -d ' ')"
-        bash tests/normalize_results.sh \
+        pixi run --locked bash tests/normalize_results.sh \
             Mock_run_OUTPUT/Results normalized_results
-        diff -r tests/golden/mock normalized_results
+        if [[ "${TREE_DIFFERS}" != "true" ]] ; then
+            diff -r tests/golden/mock normalized_results
+        else
+            readonly TOPOLOGY="Phylogeny/ASV.topology"
+            readonly TABLE="CSV/Taxonomy-Abundance_table.csv"
+            tips() { grep -oE '[^(),;]+' "${1}" | LC_ALL=C sort ; }
+            diff -r -x "$(basename "${TOPOLOGY}")" -x "$(basename "${TABLE}")" \
+                tests/golden/mock normalized_results
+            diff <(tips "tests/golden/mock/${TOPOLOGY}") \
+                 <(tips "normalized_results/${TOPOLOGY}")
+            diff <(LC_ALL=C sort "tests/golden/mock/${TABLE}") \
+                 <(LC_ALL=C sort "normalized_results/${TABLE}")
+        fi
 
     - name: Upload results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: mock-results
+        name: mock-results${{ matrix.suffix }}
         path: Mock_run_OUTPUT/Results/
 
     - name: Upload normalized results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: mock-normalized-results
+        name: mock-normalized-results${{ matrix.suffix }}
         path: normalized_results/
+
+    - name: Upload normalized mini-run results
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: mini-normalized-results${{ matrix.suffix }}
+        path: normalized_mini_results/

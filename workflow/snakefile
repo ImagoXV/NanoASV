@@ -1,3 +1,6 @@
+import os
+import re
+
 QUAL=config["QUAL"]
 MINL=config["MINL"]
 MAXL=config["MAXL"]
@@ -16,13 +19,16 @@ MOD=config["MOD"]
 FASTTREE_MOD=config["FASTTREE_MOD"]
 SAMQ=config["SAMQ"]
 
-INPUT = glob_wildcards(INPUT_DIR+"/{barcode}/{FASTQ_FILE}.fastq.gz")
+INPUT = glob_wildcards(os.path.join(INPUT_DIR, "{barcode}", "{FASTQ_FILE}.fastq.gz"))
 
-DATABASE_NAME = DATABASE.split("/")[-1]
-if DATABASE_NAME.endswith(".fasta.gz"):
-    DATABASE_NAME = DATABASE_NAME[:-9]  
-elif DATABASE_NAME.endswith(".fasta"):
-    DATABASE_NAME = DATABASE_NAME[:-6]  
+DATABASE_NAME = re.sub(r"\.fasta(\.gz)?$", "", os.path.basename(DATABASE))
+DATABASE_INDEX = f"tmp_files/00_database_indexing/{DATABASE_NAME}.mmi"
+DATABASE_TAXONOMY = f"tmp_files/00_database_indexing/TAXONOMY_{DATABASE_NAME}"
+
+SAMPLES = sorted(set(INPUT.barcode))
+# tmp_files/read_counts/{barcode}/{step}: number of reads after each step
+READ_COUNT_STEPS = ["input", "after_quality_filter", "after_adapter_trimming",
+                    "subsampled", "unmapped", "low_mapq", "assigned"]
 
 rule all:
     input:
@@ -36,28 +42,38 @@ rule database_indexing:
     input:
         DATABASE
     output:
-        "tmp_files/00_database_indexing/.indexing.done"
+        index=DATABASE_INDEX,
+        taxonomy=DATABASE_TAXONOMY
+    params:
+        model=MOD
     threads: NUM_PROCESSES
+    log:
+        "tmp_files/logs/database_indexing.log"
     shell:
         """
-        minimap2 -x {MOD} -t {threads} -d tmp_files/00_database_indexing/{DATABASE_NAME}.mmi {input}
-        zcat -f {input} | awk '/^>/ {{printf("%s%s\\n",(NR==1)?"":RS,$0);next;}} {{printf("%s",$0);}} END {{printf("\\n");}}' | grep "^>" | tr -d ">" > tmp_files/00_database_indexing/TAXONOMY_{DATABASE_NAME}
-        touch {output}
+        exec 2> {log:q}
+        minimap2 -x {params.model} -t {threads} -d {output.index:q} {input:q}
+        zcat -f {input:q} | grep "^>" | tr -d ">" > {output.taxonomy:q}
         """
 
 # Step 2/9 : Concatenation of fastq files
 rule concatenate_fastq_files:
     input:
-        INPUT_DIR+"/{barcode}/"
+        os.path.join(INPUT_DIR, "{barcode}", "")
     output:
-        temporary("tmp_files/01_concatenate_fastq_files/{barcode}.fastq.gz")
+        fastq=temporary("tmp_files/01_concatenate_fastq_files/{barcode}.fastq.gz"),
+        read_count="tmp_files/read_counts/{barcode}/input"
+    log:
+        "tmp_files/logs/concatenate_fastq_files/{barcode}.log"
     shell:
         """
-        if ls {input}/*.fastq 1> /dev/null 2>&1; then
-            (gzip -c {input}/*.fastq 2>/dev/null; cat {input}/*.fastq.gz 2>/dev/null) > {output}
+        exec 2> {log:q}
+        if ls {input:q}/*.fastq 1> /dev/null 2>&1; then
+            (gzip -c {input:q}/*.fastq 2>/dev/null; cat {input:q}/*.fastq.gz 2>/dev/null) > {output.fastq:q}
         else
-            cat {input}/*.fastq.gz > {output}
+            cat {input:q}/*.fastq.gz > {output.fastq:q}
         fi
+        zcat {output.fastq:q} | awk 'END {{print NR / 4}}' > {output.read_count:q}
         """
 
 
@@ -66,21 +82,39 @@ rule sequence_quality_filtering:
     input:
         "tmp_files/01_concatenate_fastq_files/{barcode}.fastq.gz"
     output:
-        temporary("tmp_files/02_sequence_quality_filtering/FILTERED_{barcode}.fastq.gz")
+        fastq=temporary("tmp_files/02_sequence_quality_filtering/FILTERED_{barcode}.fastq.gz"),
+        read_count="tmp_files/read_counts/{barcode}/after_quality_filter"
+    params:
+        quality=QUAL,
+        min_length=MINL,
+        max_length=MAXL
     threads: NUM_PROCESSES
+    log:
+        "tmp_files/logs/sequence_quality_filtering/{barcode}.log"
     shell:
-        "chopper -q {QUAL} -l {MINL} --maxlength {MAXL} --threads {threads} -i {input} | gzip > {output}"
+        """
+        exec 2> {log:q}
+        chopper -q {params.quality} -l {params.min_length} --maxlength {params.max_length} --threads {threads} -i {input:q} | gzip > {output.fastq:q}
+        zcat {output.fastq:q} | awk 'END {{print NR / 4}}' > {output.read_count:q}
+        """
 
 
-# Step 4/9 : Trim adapaters with Porechop
+# Step 4/9 : Trim adapters with Porechop_ABI
 rule adapters_trimming:
     input:
         "tmp_files/02_sequence_quality_filtering/FILTERED_{barcode}.fastq.gz"
     output:
-        temporary("tmp_files/03_adapters_trimming/CHOPED_{barcode}.fastq.gz")
+        fastq=temporary("tmp_files/03_adapters_trimming/CHOPED_{barcode}.fastq.gz"),
+        read_count="tmp_files/read_counts/{barcode}/after_adapter_trimming"
     threads: NUM_PROCESSES
+    log:
+        "tmp_files/logs/adapters_trimming/{barcode}.log"
     shell:
-        "porechop --verbosity 0 --threads {threads} -i {input} -o {output}"
+        """
+        exec 2> {log:q}
+        porechop_abi --verbosity 0 --threads {threads} -i {input:q} -o {output.fastq:q}
+        zcat {output.fastq:q} | awk 'END {{print NR / 4}}' > {output.read_count:q}
+        """
 
 
 # Step 5/9 : Subsampling
@@ -88,46 +122,77 @@ rule subsampling:
     input:
         "tmp_files/03_adapters_trimming/CHOPED_{barcode}.fastq.gz"
     output:
-        "tmp_files/04_subsampling/SUBSAMPLED_{barcode}.fastq"
+        fastq="tmp_files/04_subsampling/SUBSAMPLED_{barcode}.fastq",
+        read_count="tmp_files/read_counts/{barcode}/subsampled"
+    params:
+        lines=SUBSAMPLING
+    log:
+        "tmp_files/logs/subsampling/{barcode}.log"
     shell:
-        "head -n {SUBSAMPLING} < <(zcat {input}) > {output}"
+        """
+        exec 2> {log:q}
+        head -n {params.lines} < <(zcat {input:q}) > {output.fastq:q}
+        awk 'END {{print NR / 4}}' {output.fastq:q} > {output.read_count:q}
+        """
 
 rule minimap2:
     input:
         fastq_file="tmp_files/04_subsampling/SUBSAMPLED_{barcode}.fastq",
-        indexing_done_file="tmp_files/00_database_indexing/.indexing.done"
+        index=DATABASE_INDEX
     output:
         temporary("tmp_files/05_minimap2/{barcode}.sam")
+    params:
+        model=MOD
     threads: NUM_PROCESSES
+    log:
+        "tmp_files/logs/minimap2/{barcode}.log"
     shell:
-        "minimap2 -a -x {MOD} -t {threads} --seed 666 tmp_files/00_database_indexing/{DATABASE_NAME}.mmi {input.fastq_file} > {output}"
+        """
+        exec 2> {log:q}
+        minimap2 -a -x {params.model} -t {threads} --seed 666 {input.index:q} {input.fastq_file:q} > {output:q}
+        """
 
-# Step 6/9 : Reads alignements with minimap2 against the database
+# Step 6/9 : Reads alignments with minimap2 against the database
 rule sam_to_bam_format:
     input:
         sam_file="tmp_files/05_minimap2/{barcode}.sam",
-        indexing_done_file="tmp_files/00_database_indexing/.indexing.done"
+        taxonomy=DATABASE_TAXONOMY
     output:
         taxonomy_file="tmp_files/06_sam_to_bam_format/Taxonomy_{barcode}.csv",
         ASV_list="tmp_files/06_sam_to_bam_format/{barcode}_ASV_list.tsv",
-        unmatched_fastq="tmp_files/06_sam_to_bam_format/{barcode}_unmatched.fastq"
-
+        unmatched_fastq="tmp_files/06_sam_to_bam_format/{barcode}_unmatched.fastq",
+        abundance="tmp_files/06_sam_to_bam_format/{barcode}_abundance.tsv",
+        exact_affiliations="tmp_files/06_sam_to_bam_format/{barcode}_Exact_affiliations.tsv",
+        unmapped_count="tmp_files/read_counts/{barcode}/unmapped",
+        low_mapq_count="tmp_files/read_counts/{barcode}/low_mapq",
+        assigned_count="tmp_files/read_counts/{barcode}/assigned"
+    params:
+        min_mapping_quality=SAMQ
+    log:
+        "tmp_files/logs/sam_to_bam_format/{barcode}.log"
     shell:
         """
-        samtools fastq -f 4 {input.sam_file} | awk '{{if (NR%4==1) {{sub("^@", "@"); print $0 ";barcodelabel={wildcards.barcode}"}} else print $0}}' > {output.unmatched_fastq}
+        exec 2> {log:q}
+        samtools fastq -f 4 {input.sam_file:q} | awk '{{if (NR%4==1) {{sub("^@", "@"); print $0 ";barcodelabel={wildcards.barcode}"}} else print $0}}' > {output.unmatched_fastq:q}
 
-        samtools view -F 4 -F 256 -F 272 -F 2048 -F 2024 -q {SAMQ} {input.sam_file} | \
-        tee >(cut -f 1,2,3,5 > tmp_files/06_sam_to_bam_format/{wildcards.barcode}_Exact_affiliations.tsv) | \
+        samtools view -F UNMAP,SECONDARY,SUPPLEMENTARY -q {params.min_mapping_quality} {input.sam_file:q} | \
+        tee >(cut -f 1,2,3,5 > {output.exact_affiliations:q}) | \
         cut -f 3 | sort | uniq -c | awk '$1 != 0' | sort -nr | \
-        sed 's/^[[:space:]]*//' > tmp_files/06_sam_to_bam_format/{wildcards.barcode}_abundance.tsv
-        if [ ! -s tmp_files/06_sam_to_bam_format/{wildcards.barcode}_abundance.tsv ]; then
-            echo '1 XXX' >> tmp_files/06_sam_to_bam_format/{wildcards.barcode}_abundance.tsv
-            grep -Eo "[^ ]+$" tmp_files/06_sam_to_bam_format/{wildcards.barcode}_abundance.tsv > {output.ASV_list}
-            echo 'XXX XXX;XXX;XXX;XXX;XXX;SANITY'> {output.taxonomy_file}
+        sed 's/^[[:space:]]*//' > {output.abundance:q}
+        if [ ! -s {output.abundance:q} ]; then
+            echo '1 XXX' >> {output.abundance:q}
+            grep -Eo "[^ ]+$" {output.abundance:q} > {output.ASV_list:q}
+            echo 'XXX XXX;XXX;XXX;XXX;XXX;SANITY'> {output.taxonomy_file:q}
         else
-            grep -Eo "[^ ]+$" tmp_files/06_sam_to_bam_format/{wildcards.barcode}_abundance.tsv > {output.ASV_list}
-            grep -f {output.ASV_list} tmp_files/00_database_indexing/TAXONOMY_{DATABASE_NAME} > {output.taxonomy_file}
+            grep -Eo "[^ ]+$" {output.abundance:q} > {output.ASV_list:q}
+            awk 'NR == FNR {{ids[$1]; next}} $1 in ids' {output.ASV_list:q} {input.taxonomy:q} > {output.taxonomy_file:q}
         fi
+
+        samtools view -c -f UNMAP {input.sam_file:q} > {output.unmapped_count:q}
+        primary=$(samtools view -c -F UNMAP,SECONDARY,SUPPLEMENTARY {input.sam_file:q})
+        assigned=$(samtools view -c -F UNMAP,SECONDARY,SUPPLEMENTARY -q {params.min_mapping_quality} {input.sam_file:q})
+        echo "${{assigned}}" > {output.assigned_count:q}
+        echo "$((primary - assigned))" > {output.low_mapq_count:q}
         """
 
 # Step 7/9 : Unknown sequences clustering with vsearch
@@ -136,20 +201,28 @@ rule vsearch:
         expand("tmp_files/06_sam_to_bam_format/{barcode}_unmatched.fastq", barcode=INPUT.barcode)
     output:
         "tmp_files/07_unknown_sequences_clustering/.vsearch.done"
+    params:
+        identity=ID,
+        min_abundance=MINAB
     threads: NUM_PROCESSES
+    log:
+        "tmp_files/logs/vsearch.log"
     shell:
         """
-        cat tmp_files/06_sam_to_bam_format/barcode*_unmatched.fastq > tmp_files/07_unknown_sequences_clustering/seqs
-        UNIQ_ID=$(uuidgen)
+        exec 2> {log:q}
+        # not declared as outputs: they exist only when clusters are kept
+        rm -f tmp_files/07_unknown_sequences_clustering/unknown_clusters.tsv tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta
+        cat {input:q} > tmp_files/07_unknown_sequences_clustering/seqs
+        UNIQ_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
         if [ -s "tmp_files/07_unknown_sequences_clustering/seqs" ]; then
             vsearch \
             --cluster_size tmp_files/07_unknown_sequences_clustering/seqs \
             --threads {threads} \
-            --id {ID} \
+            --id {params.identity} \
             --iddef 4 \
             --relabel "${{UNIQ_ID}}_Unknown_cluster_" \
             --sizeout \
-            --otutabout >(awk -v MINAB={MINAB} \
+            --otutabout >(awk -v MINAB={params.min_abundance} \
                         'BEGIN {{FS = OFS = "\t"}}
                             NR == 1 {{print $0}}
                             NR > 1 {{s = 0
@@ -166,7 +239,7 @@ rule vsearch:
                 --fastx_filter - \
                 --sizein \
                 --quiet \
-                --minsize {MINAB} \
+                --minsize {params.min_abundance} \
                 --fastaout tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta
             sed -i 's/;/_/g' tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta #Semicolons trigger format problem with tree file
             sed -E -i '/^>/ s/_size=[0-9]+//' tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta #Remove size information 
@@ -175,56 +248,123 @@ rule vsearch:
                 rm tmp_files/07_unknown_sequences_clustering/unknown_clusters.tsv tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta
             fi
         fi
-        touch {output}
+        touch {output:q}
         """
 
 
 
-# Phylogeny with MAFFT and FastTree
-rule phylogeny:
+# Phylogeny with MAFFT and FastTree (not run with --notree)
+rule tree_reference_sequences:
     input:
-        expand("tmp_files/06_sam_to_bam_format/{barcode}_ASV_list.tsv", barcode=INPUT.barcode),
-        "tmp_files/07_unknown_sequences_clustering/.vsearch.done"
+        expand("tmp_files/06_sam_to_bam_format/{barcode}_ASV_list.tsv", barcode=INPUT.barcode)
     output:
-        "tmp_files/08_phylogeny/.phylogeny.done"
-    threads: 20
+        "tmp_files/08_phylogeny/ALL_ASV.fasta"
+    params:
+        database=DATABASE
+    log:
+        "tmp_files/logs/tree_reference_sequences.log"
     shell:
         """
-        if [ {TREE} -eq 1 ]; then
-            zgrep --no-group-separator -A 1 -f <(cat tmp_files/06_sam_to_bam_format/*_ASV_list.tsv) {DATABASE} > tmp_files/08_phylogeny/ALL_ASV.fasta
-            cp tmp_files/08_phylogeny/ALL_ASV.fasta tmp_files/08_phylogeny/ALL_ASV_OTU.fasta
-            [[ -e "tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta" ]] && cat tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta >> tmp_files/08_phylogeny/ALL_ASV_OTU.fasta
-            mafft --thread {threads} tmp_files/08_phylogeny/ALL_ASV_OTU.fasta > tmp_files/08_phylogeny/ALL_ASV.aln 2> /dev/null 
-            ## FastTree
-            FastTree -nt -{FASTTREE_MOD} tmp_files/08_phylogeny/ALL_ASV.aln > tmp_files/08_phylogeny/ASV.tree 2> /dev/null #Verbose debugging
-        else
-            echo "Step 8/9 : Skipped - no phylogeny"
+        exec 2> {log:q}
+        zcat -f {params.database:q} | awk 'NR == FNR {{ids[$1]; next}} /^>/ {{keep = (substr($1, 2) in ids)}} keep' <(cat {input:q}) - > {output:q}
+        """
+
+rule tree_input_sequences:
+    input:
+        reference_sequences="tmp_files/08_phylogeny/ALL_ASV.fasta",
+        vsearch_done_file="tmp_files/07_unknown_sequences_clustering/.vsearch.done"
+    output:
+        "tmp_files/08_phylogeny/ALL_ASV_OTU.fasta"
+    log:
+        "tmp_files/logs/tree_input_sequences.log"
+    shell:
+        """
+        exec 2> {log:q}
+        cp {input.reference_sequences:q} {output:q}
+        if [[ -e "tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta" ]]; then
+            cat tmp_files/07_unknown_sequences_clustering/Consensus_seq_OTU.fasta >> {output:q}
         fi
-        touch {output}
+        """
+
+rule align_sequences:
+    input:
+        "tmp_files/08_phylogeny/ALL_ASV_OTU.fasta"
+    output:
+        "tmp_files/08_phylogeny/ALL_ASV.aln"
+    threads: 20
+    log:
+        "tmp_files/logs/align_sequences.log"
+    shell:
+        """
+        exec 2> {log:q}
+        mafft --thread {threads} {input:q} > {output:q}
+        """
+
+rule build_tree:
+    input:
+        "tmp_files/08_phylogeny/ALL_ASV.aln"
+    output:
+        "tmp_files/08_phylogeny/ASV.tree"
+    params:
+        fasttree_model=FASTTREE_MOD
+    log:
+        "tmp_files/logs/build_tree.log"
+    shell:
+        """
+        exec 2> {log:q}
+        FastTree -nt -{params.fasttree_model} {input:q} > {output:q}
+        """
+
+
+rule read_counts:
+    input:
+        counts=expand("tmp_files/read_counts/{barcode}/{step}", barcode=SAMPLES, step=READ_COUNT_STEPS),
+        vsearch_done_file="tmp_files/07_unknown_sequences_clustering/.vsearch.done"
+    output:
+        "tmp_files/read_counts.tsv"
+    params:
+        script=os.path.join(NANOASV_PATH, "workflow", "scripts", "read_counts.sh"),
+        samples=SAMPLES
+    log:
+        "tmp_files/logs/read_counts.log"
+    shell:
+        """
+        exec 2> {log:q}
+        bash {params.script:q} tmp_files/read_counts tmp_files/07_unknown_sequences_clustering/unknown_clusters.tsv {params.samples:q} > {output:q}
         """
 
 
 # Export results
 rule export_results:
     input:
-        expand("tmp_files/06_sam_to_bam_format/Taxonomy_{barcode}.csv", barcode=INPUT.barcode),
-        "tmp_files/08_phylogeny/.phylogeny.done"
+        taxonomy_files=expand("tmp_files/06_sam_to_bam_format/Taxonomy_{barcode}.csv", barcode=INPUT.barcode),
+        abundance_files=expand("tmp_files/06_sam_to_bam_format/{barcode}_abundance.tsv", barcode=INPUT.barcode),
+        exact_affiliations_files=expand("tmp_files/06_sam_to_bam_format/{barcode}_Exact_affiliations.tsv", barcode=INPUT.barcode),
+        vsearch_done_file="tmp_files/07_unknown_sequences_clustering/.vsearch.done",
+        read_counts="tmp_files/read_counts.tsv",
+        tree=["tmp_files/08_phylogeny/ASV.tree"] if TREE == 1 else []
     output:
         "tmp_files/.export.done"
+    params:
+        out=OUT
+    log:
+        "tmp_files/logs/export_results.log"
     shell:
         """
-        mkdir -p {OUT}/Results/{{ASV,Tax,Unknown_clusters,Phylogeny,Exact_affiliations,CSV,Rdata}}
-        cp tmp_files/06_sam_to_bam_format/*_abundance.tsv {OUT}/Results/ASV/
-        cp tmp_files/06_sam_to_bam_format/Taxonomy_*.csv {OUT}/Results/Tax/
-        cp tmp_files/06_sam_to_bam_format/*_Exact_affiliations.tsv {OUT}/Results/Exact_affiliations/
-        if [ {TREE} -eq 1 ]; then
-            cp tmp_files/08_phylogeny/ASV.tree {OUT}/Results/Phylogeny/
+        exec 2> {log:q}
+        mkdir -p {params.out:q}/Results/{{ASV,Tax,Unknown_clusters,Phylogeny,Exact_affiliations,CSV,Rdata}}
+        cp {input.abundance_files:q} {params.out:q}/Results/ASV/
+        cp {input.taxonomy_files:q} {params.out:q}/Results/Tax/
+        cp {input.exact_affiliations_files:q} {params.out:q}/Results/Exact_affiliations/
+        cp {input.read_counts:q} {params.out:q}/Results/Read_counts.tsv
+        if [ -n "{input.tree}" ]; then
+            cp {input.tree:q} {params.out:q}/Results/Phylogeny/
         fi
         if [ -e "tmp_files/07_unknown_sequences_clustering/unknown_clusters.tsv" ]; then
-            cp tmp_files/07_unknown_sequences_clustering/* {OUT}/Results/Unknown_clusters/
+            cp tmp_files/07_unknown_sequences_clustering/{{unknown_clusters.tsv,Consensus_seq_OTU.fasta}} {params.out:q}/Results/Unknown_clusters/
         fi
 
-        touch {output}
+        touch {output:q}
         """
 
 # Phyloseq
@@ -233,8 +373,17 @@ rule phyloseq:
         "tmp_files/.export.done" 
     output:
         "tmp_files/.rscript.done"
+    params:
+        script=os.path.join(NANOASV_PATH, "workflow", "scripts", "build_phyloseq.R"),
+        input_dir=INPUT_DIR,
+        out=OUT,
+        r_cleaning=R_CLEANING,
+        tree=TREE,
+        metadata=METADATA
+    log:
+        "tmp_files/logs/phyloseq.log"
     shell:
         """
-        Rscript {NANOASV_PATH}/workflow/scripts/script.r {INPUT_DIR} {OUT} {R_CLEANING} {TREE} {METADATA}
-        touch {output}
+        Rscript {params.script:q} {params.input_dir:q} {params.out:q} {params.r_cleaning} {params.tree} {params.metadata:q} 2>&1 | tee {log:q}
+        touch {output:q}
         """

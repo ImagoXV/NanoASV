@@ -5,13 +5,24 @@ RED="\033[1;31m"
 GREEN="\033[1;32m"
 NO_COLOR="\033[0m"
 
+FAILURES=0
+
 failure () {
     printf "%bFAIL%b: %s\n" "${RED}" "${NO_COLOR}" "${1}"
-    exit 1
+    FAILURES=$((FAILURES + 1))
 }
 
 success () {
     printf "%bPASS%b: %s\n" "${GREEN}" "${NO_COLOR}" "${1}"
+}
+
+# usage: exit_with_failure_count (last line of a test script)
+exit_with_failure_count () {
+    if (( FAILURES > 0 )) ; then
+        printf "%b%d test(s) failed%b\n" "${RED}" "${FAILURES}" "${NO_COLOR}"
+        exit 1
+    fi
+    exit 0
 }
 
 print_header () {
@@ -51,14 +62,35 @@ make_input_dir () {
     printf ",ID,Origin\nbarcode01,1,A\nbarcode02,2,B\n" > "${dir}/metadata.csv"
 }
 
-# usage: dry_run_matches DESCRIPTION REGEX [OPTION...]
-# run a dry run in a new working directory, search its output for REGEX
+# usage: exits_with STATUS COMMAND [ARG...]
+# run COMMAND, output discarded; succeed if its exit status is STATUS
+exits_with () {
+    local -r expected_status="${1}"
+    shift
+    local status=0
+    "$@" > /dev/null 2>&1 || status=$?
+    (( status == expected_status ))
+}
+
+# usage: rule_jobs RULE < DRY_RUN_OUTPUT
+# keep the jobs of RULE: each job starts with a timestamp line "[...]"
+rule_jobs () {
+    awk -v rule_line="rule ${1}:" '
+        /^\[/ { in_rule = 0 }
+        $0 == rule_line { in_rule = 1 }
+        in_rule'
+}
+
+# usage: dry_run_matches DESCRIPTION RULE REGEX [OPTION...]
+# run a dry run in a new working directory, search the jobs of RULE for REGEX
 dry_run_matches () {
     local -r description="${1}"
-    local -r regex="${2}"
-    shift 2
+    local -r rule="${2}"
+    local -r regex="${3}"
+    shift 3
     new_workdir
     "${NANOASV}" --dry-run "$@" 2>&1 | \
+        rule_jobs "${rule}" | \
         grep -qE -- "${regex}" && \
         success "${description}" || \
             failure "${description}"

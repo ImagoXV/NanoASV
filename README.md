@@ -10,8 +10,7 @@ NanoASV is a conda environment snakemake based workflow using state of
 the art bioinformatic software to process full-length SSU rRNA
 (16S/18S) amplicons acquired with Oxford Nanopore Sequencing
 technology. Its strength lies in reproducibility, portability and the
-possibility to run offline. It can be installed on the Nanopore MK1C
-sequencing device and process data locally.
+possibility to run offline.
 
 ## Options
 
@@ -31,44 +30,51 @@ Usage: `nanoasv -d path/to/dir -o path/to/output [--options]`
 | `-i`, `--id-vsearch` | Identity threshold for vsearch clustering step, default: 0.7         |
 | `-ab`, `--minab`     | Minimum unknown cluster total abundance to be kept, default: 5       |
 | `-p`, `--num-process`| Number of cores for parallelization, default: 1                      |
-| `--subsampling`      | Max number of sequences per barcode, default: 50,000                 |
+| `--subsampling`      | Reads kept per barcode (the first ones), default: 50,000             |
 | `--no-r-cleaning`    | Flag - to keep Eukaryota, Chloroplast, and Mitochondria sequences    |
 |                      | from phyloseq object                                                 |
 | `--metadata`         | Specify metadata.csv file directory, default is --dir                |
 | `--notree`           | Flag - To remove phylogeny step and tree from phyloseq object        |
 | `--sam-qual`         | To tune samtools filtering quality threshold, default: 0             |
 | `--model`            | minimap2 alignment model (see Alignment below), default: map-ont     |
-| `--fasttree-model`   | FastTree model: gtr, gamma, wag, lg or fastest, default: fastest     |
-| `--requirements`     | Flag - To display personal reference fasta requirements              |
+| `--fasttree-model`   | FastTree model: gtr, gamma or fastest, default: fastest              |
+| `--requirements`     | Flag - To display metadata.csv and reference fasta requirements      |
 | `--dry-run`          | Flag - NanoASV Snakemake dry run                                     |
 | `--mock`             | Flag - Run mock dataset with NanoASV                                 |
 | `--remove-tmp`       | Remove tmp data after execution. No snakemake resume option if set.  |
 ```
 
+NanoASV writes its intermediate files to `tmp_files/` in the current
+working directory, and keeps them (unless `--remove-tmp`) so that
+Snakemake can resume an interrupted run. Run one analysis at a time per
+working directory.
 
-# Installation with Conda
 
-(to install NanoASV on Oxford Nanopore MK1C sequencing devices, see
-section [ONT MK1C Installation](#ont-mk1c-installation))
+# Installation with pixi
 
-Clone the repository from [github](https://github.com/ImagoXV/NanoASV.git):
+NanoASV runs on GNU/Linux (x86-64 and ARM64) and on macOS (Apple
+silicon). Install [pixi](https://pixi.sh) (a single binary, no
+administrator rights needed), then clone the repository from
+[github](https://github.com/ImagoXV/NanoASV.git) and install the
+environment:
 
 ```sh
 cd ${HOME}
 git clone https://github.com/ImagoXV/NanoASV.git
+cd NanoASV
+pixi install
 ```
 
-Run the installation script:
+Then activate the environment, interactively:
 
 ```sh
-bash ${HOME}/NanoASV/config/install.sh
+pixi shell --manifest-path "${HOME}/NanoASV"
 ```
 
-Then activate the environment (created in the repository, its name
-includes NanoASV's version):
+or in a script (e.g. a cluster job):
 
 ```sh
-conda activate "${HOME}/NanoASV/NanoASV-v1.2.3"
+eval "$(pixi shell-hook --manifest-path "${HOME}/NanoASV")"
 ```
 
 Don't forget to activate the environment before running `nanoasv`. It
@@ -83,9 +89,9 @@ latest [Silva](https://www.arb-silva.de/).
 Download the database and put it in `./resources/`:
 
 ```sh
-RELEASE=138.2
+RELEASE=144
 URL="https://www.arb-silva.de/fileadmin/silva_databases/release_${RELEASE}/Exports"
-INPUT="SILVA_${RELEASE}_SSURef_NR99_tax_silva.fasta.gz"
+INPUT="SILVA_${RELEASE}_SSURef_NR99_tax_silva_trunc.fasta.gz"
 OUTPUT="SINGLELINE_${INPUT/_NR99/}"
 FOLDER="${HOME}/NanoASV/resources"
 
@@ -117,109 +123,6 @@ nanoasv --mock
 You can inspect NanoASV's output structure in `${HOME}/NanoASV/Mock_run_OUTPUT/`.
 
 
-# ONT MK1C Installation
-
-You need to use the [aarch64-MK1C](https://github.com/ImagoXV/NanoASV/tree/aarch64-MK1C-conda) branch, **otherwise, it will not work.**
-
-You first need to install
-[miniconda](https://docs.anaconda.com/miniconda/). Note that `/data/`
-will be used for installation for storage capacity matters.
-
-```sh
-mkdir -p /data/miniconda3
-wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-aarch64.sh -O /data/miniconda3/miniconda.sh --no-check-certificate
-bash /data/miniconda3/miniconda.sh -b -u -p /data/miniconda3
-rm /data/miniconda3/miniconda.sh
-source /data/miniconda3/bin/activate
-```
-
-Then proceed to install `conda`.
-
-Chopper needs to be Aarch64 compiled. Therefore, you need to download
-this specific archive or a newer one if someone cross-compiles it.
-
-Warning, don't setup NanoASV environment from the `conda (base)`
-environment. Otherwise you'll run into issues.
-
-```sh
-cd /data/
-git clone \
-    --branch aarch64-MK1C-conda \
-    --single-branch https://github.com/ImagoXV/NanoASV.git
-cd ./NanoASV/
-conda deactivate
-conda env create -f environment.yml
-(
-    cd ./config/
-    wget https://github.com/wdecoster/chopper/releases/download/v0.7.0/chopper-aarch64.zip
-    unzip chopper-aarch64.zip
-)
-ROOT_DIR="$(conda env list | grep -w 'NanoASV' | awk '{print $2}')"
-ACTIVATE_DIR="${ROOT_DIR}/etc/conda/activate.d"
-cp ./config/{alias,paths}.sh ${ACTIVATE_DIR}/
-echo "export NANOASV_PATH=$(pwd)" >> ${ACTIVATE_DIR}/paths.sh
-DEACTIVATE_DIR="${ROOT_DIR}/etc/conda/deactivate.d"
-cp ./config/unalias.sh ${DEACTIVATE_DIR}/
-chmod +x ./workflow/run.sh
-```
-
-## Database setup
-
-NanoASV can be used with any reference fasta file. If you want to have
-a broad idea of your community taxonomy, we recommend you to use
-latest [Silva](https://www.arb-silva.de/).
-
-Download the database and put it in `./resources/`:
-
-```sh
-RELEASE=138.2
-URL="https://www.arb-silva.de/fileadmin/silva_databases/release_${RELEASE}/Exports"
-INPUT="SILVA_${RELEASE}_SSURef_NR99_tax_silva.fasta.gz"
-OUTPUT="SINGLELINE_${INPUT/_NR99/}"
-FOLDER="resources"
-
-mkdir -p "${FOLDER}"
-
-echo "downloading and formatting SILVA reference, this will take a few minutes."
-wget --output-document - "${URL}/${INPUT}" | \
-    gunzip --stdout | \
-    awk '/^>/ {printf("%s%s\n", (NR == 1) ? "" : RS, $0) ; next} {printf("%s", $0)} END {printf("\n")}' | \
-    gzip > "./${FOLDER}/${OUTPUT}"
-
-unset RELEASE URL INPUT OUTPUT
-```
-
-## R environment installation
-
-```sh
-conda create -y --name R-phyloseq -c bioconda -c conda-forge bioconductor-phyloseq
-conda activate R-phyloseq
-Rscript -e 'install.packages("dplyr", repos = "https://cran.r-project.org")'
-conda deactivate
-```
-
-## Test run on MK1C device
-
-```sh
-conda activate NanoASV
-nanoasv --mock
-```
-
-<!--
-## Cluster execution
-
-The workflow can be executed on a cluster using snakemake cluster configuration. Install a [profile](https://github.com/Snakemake-Profiles) for your cluster's job submission system. Edit the defaults in the file `cluster.json` and run the workflow. For example:
-
-```sh
-snakemake \
-    -p \
-    --jobs 100 \
-    --profile slurm \
-    --cluster-config cluster.json \
-    -s workflow/snakefile
-```
--->
-
 # How NanoASV works
 
 ![Workflow](config/workflow.png)
@@ -229,6 +132,11 @@ snakemake \
 
 Directly input your `/path/to/sequence/data/fastq_pass` directory
 4000 sequences `fastq.gz` files are concatenated by barcode identity to make one `barcodeXX.fastq.gz` file.
+
+Every subdirectory holding fastq files is a sample, and must be listed
+in `metadata.csv`. This includes `fastq_pass/unclassified/` (reads
+without a barcode): remove it from the input directory, or list
+`unclassified` in `metadata.csv` to analyse these reads.
 
 #### About single barcode experiment
 
@@ -248,7 +156,7 @@ There is no efficient chimera detection step at the moment.
 
 ## Adapter trimming
 
-Porechop will trim known adapters
+Porechop_ABI (a maintained fork of Porechop) will trim known adapters
 Is executed in parallel (default `--num-process 1`)
 
 ## Subsampling
@@ -257,9 +165,13 @@ Is executed in parallel (default `--num-process 1`)
 Default is set to 50 000 sequences per barcode.
 Can be modified with `--subsampling int`
 
+NanoASV keeps the first reads of each barcode, after quality filtering
+and adapter trimming (fastq files are read in file name order): it is
+not a random sample.
+
 ## Alignment
 
-`minimap2` will align previously filtered sequences against the reference dataset (SILVA 138.2 by default)
+`minimap2` will align previously filtered sequences against the reference dataset (SILVA 144 by default)
 Can be executed in parallel (default `--num-process 1`). Default minimap2 alignment model is map-ont. This can be changed with --model option. Available options are `map-ont map-hifi map-pb asm5 asm10 asm20 splice splice:hq ava-pb ava-ont`. Changing minimap2 model will have heavy consequences on your treatment. We recommend you to check NanoASV Supplementary materials.
 Individual barcode abundance: `barcode*_abundance.tsv`, Taxonomy: `Taxonomy_barcode*.csv` and `barcode*_Exact_affiliations.tsv` files are produced by NanoASV. Those files are then used to create the final phyloseq object. 
 Those files can be found in the `./Results/` directory.
@@ -302,6 +214,7 @@ OUTPUT/
     │   └── ASV.tree
     ├── Rdata
     │   └── NanoASV.rdata
+    ├── Read_counts.tsv
     ├── Tax
     │   ├── Taxonomy_barcode01.csv
     │   └── Taxonomy_barcode02.csv
@@ -322,6 +235,16 @@ This file is useful if you suspect strange assignment with your dataset. It allo
 
 `Results/Phylogeny/ASV.tree` is the FastTree newick format generated full length 16S tree.
 
+`Results/Read_counts.tsv` follows the reads of each sample (one row per
+sample) through the pipeline: `input`, `after_quality_filter`
+(chopper), `after_adapter_trimming` (porechop_abi, which may split or drop reads),
+`subsampled` (`--subsampling`), then the subsampled reads split into
+`unmapped` (sent to the unknown sequences clustering), `low_mapq`
+(mapped with a mapping quality below `--sam-qual`, discarded) and
+`assigned` (counted in the abundance tables), and finally
+`in_unknown_clusters` (unmapped reads in the clusters kept with
+`--minab`).
+
 `Results/ASV/` and `Results/Tax/` are intermediate, individual barcode abundances and taxonomy tables. Those files are not meant to be used directly but are phyloseq basis to produce the `Rdata` formatted object. Those files are useful only if you have to rebuild the phyloseq object by yourself. In any case, they do not hide data that would be absent from nor phyloseq object nor the CSV file.
 
 # Benchmark
@@ -332,7 +255,7 @@ We ran (Nygaard et al. 2020) dataset with three different software solution : Si
 
 ### Alpha Diversity
 
-![Alpha](config/Figs/Benchmark_alpĥa.png)
+![Alpha](config/Figs/Benchmark_alpha.png)
 
 We see above in [alpha diversity figure](#Alpha) that NanoASV and Nygaard pipeline outputs show similar trends in matter of numerical richness and Shannon index. Despite lower values, the same trends are observed with SituSeq. This is shown in the following [correlation matrix](#Corr).
 
